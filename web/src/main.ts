@@ -7,6 +7,10 @@ import { parseRoute } from "./router";
 import { useExtractedIcons } from "./data/items";
 import { setupBackgrounds } from "./background";
 import { setupMusic, type MusicManifest } from "./music";
+import shotBosses from "../../docs/screenshots/web-bosses.jpg";
+import shotLifetime from "../../docs/screenshots/web-lifetime.jpg";
+import shotRun from "../../docs/screenshots/web-run.jpg";
+import shotStatistics from "../../docs/screenshots/web-statistics.jpg";
 import musicManifest from "./data/music-manifest.json";
 import { clearRuns, deleteRun, loadLifetimes, loadRuns, saveLifetime, saveRuns } from "./storage/db";
 import { allowFolder, connectedFolder, folderReady, folderSupported, forgetFolder, pickFolder, readFolder } from "./storage/folder";
@@ -216,25 +220,63 @@ document.getElementById("btn-clear")!.addEventListener("click", () => void clear
 // Pages
 // ------------------------------------------------------------------------------------------------
 
+const WORKSHOP_URL = "https://steamcommunity.com/sharedfiles/filedetails/?id=3841181539";
+const RELEASES_URL = "https://github.com/tomandesMSH/isaac-run-history/releases/latest";
+const REPENTOGON_URL = "https://repentogon.com";
 
+const PREVIEWS: [src: string, title: string, text: string][] = [
+  [shotStatistics, "Statistics", "Win rate, personal records, best items and what kills you."],
+  [shotRun, "Every run", "Items floor by floor, bosses, final stats and the seed."],
+  [shotBosses, "Bosses", "How often you beat each one, and how often it beat you."],
+  [shotLifetime, "Lifetime", "Completion marks, bestiary and totals from your whole save, from before the mod too."],
+];
+
+function extLink(href: string, text: string, cls?: string): HTMLElement {
+  return h("a", { href, class: cls, target: "_blank", rel: "noopener" }, text);
+}
+
+// The start page: what this is and how to get the mod, for someone who has never seen it, with the
+// import right there for someone who has.
 function emptyState(): HTMLElement {
-  return h("div", { class: "page empty" },
-    h("h1", null, "Count your sins."),
-    h("p", { class: "lead" }, "Win rate per character, the items that win you runs, what keeps killing you and where."),
-    h("div", { class: "path-row" },
-      h("code", null, HISTORY_FOLDER),
-      copyButton(HISTORY_FOLDER, "Copy path")),
-    h("button", { class: "dropzone", type: "button", onClick: openFilePicker },
-      h("strong", null, "Drop your history file here"),
-      h("span", null, "save1.dat (or save2 / save3), or click to choose it")),
-    folderSupported ? h("p", null, "Or ",
-      h("button", { class: "link", type: "button", onClick: () => void connectOrSync() }, "connect the folder"),
-      " (paste the path above into the folder picker) and new runs show up on every visit.") : null,
-    h("p", null, "No file at hand? Type ", h("code", null, "rh export"), " in the game's console and ",
-      h("button", { class: "link", type: "button", onClick: openPaste }, "paste it here"), "."),
-    h("p", { class: "muted small" }, "Needs the Isaac Run History mod (Repentance+ with REPENTOGON). ",
-      "Everything stays in this browser; nothing is uploaded anywhere."),
-    state.dbError ? h("p", { class: "toast toast-error" }, state.dbError) : null);
+  return h("div", { class: "page" },
+    h("section", { class: "empty" },
+      h("h1", null, "Count your sins."),
+      h("p", { class: "lead" }, "Isaac Run History is a free mod for The Binding of Isaac: Repentance+. ",
+        "It records every run you play, and this page turns them into statistics: win rate per character, ",
+        "the items that win you runs, what keeps killing you and where."),
+      h("ol", { class: "steps" },
+        h("li", null,
+          h("h2", null, "1. Get the mod"),
+          h("p", null, "Install ", extLink(REPENTOGON_URL, "REPENTOGON"), " (the mod needs it), then the mod itself:"),
+          h("div", { class: "step-actions" },
+            extLink(WORKSHOP_URL, "Steam Workshop", "btn btn-primary"),
+            extLink(RELEASES_URL, "GitHub", "btn"))),
+        h("li", null,
+          h("h2", null, "2. Play"),
+          h("p", null, "Wins, deaths and restarts are saved to a file on your computer by themselves.")),
+        h("li", { class: "step-wide" },
+          h("h2", null, "3. Bring your history here"),
+          h("p", null, "The mod keeps it in this folder (on a default Steam install):"),
+          h("div", { class: "path-row" },
+            h("code", null, HISTORY_FOLDER),
+            copyButton(HISTORY_FOLDER, "Copy path")),
+          h("button", { class: "dropzone", type: "button", onClick: openFilePicker },
+            h("strong", null, "Drop your history file here"),
+            h("span", null, "save1.dat (or save2 / save3), or click to choose it")),
+          folderSupported ? h("p", null, "Or ",
+            h("button", { class: "link", type: "button", onClick: () => void connectOrSync() }, "connect the folder"),
+            " (paste the path above into the folder picker) and new runs show up on every visit.") : null,
+          h("p", null, "No file at hand? Type ", h("code", null, "rh export"), " in the game's console and ",
+            h("button", { class: "link", type: "button", onClick: openPaste }, "paste it here"), "."))),
+      h("p", { class: "muted small" }, "Everything stays in this browser; nothing is uploaded anywhere."),
+      state.dbError ? h("p", { class: "toast toast-error" }, state.dbError) : null),
+    h("section", { class: "empty" },
+      h("h2", { class: "previews-title" }, "What you get"),
+      h("div", { class: "previews" }, PREVIEWS.map(([src, title, text]) =>
+        h("figure", null,
+          h("a", { href: src, target: "_blank", title: "Open the full picture" },
+            h("img", { src, alt: `Screenshot of the ${title} page`, width: 1600, height: 900, loading: "lazy" })),
+          h("figcaption", null, h("strong", null, title), " ", text))))));
 }
 
 function setActiveNav(name: string): void {

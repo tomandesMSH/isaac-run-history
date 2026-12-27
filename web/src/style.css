@@ -124,7 +124,7 @@ main, .topbar { position: relative; z-index: 1; }
   filter: var(--shadow);
 }
 .card .muted, .table-wrap .muted, .dialog .muted, .toast .muted, .empty .muted, .menu-list .muted { color: var(--ink-muted); }
-.card a:not(.item):not(.btn), .table-wrap a, .empty a { color: var(--title-red); }
+.card a:not(.item):not(.btn), .table-wrap a, .empty a:not(.btn) { color: var(--title-red); }
 
 /* KPIs are torn paper scraps */
 .kpi {
@@ -171,7 +171,7 @@ main, .topbar { position: relative; z-index: 1; }
 /* ---------- buttons and inputs ---------- */
 
 .btn {
-  font-family: var(--block); font-size: 0.8rem; text-transform: uppercase; cursor: pointer; list-style: none;
+  font-family: var(--block); font-size: 0.8rem; text-transform: uppercase; cursor: pointer; list-style: none; text-decoration: none;
   color: var(--ink); padding: 0.1rem 0.45rem;
   background: none;
   border: 9px solid transparent; border-image: var(--panel) 3 fill / 9px stretch;
@@ -349,7 +349,8 @@ a.item:hover { color: var(--title-red); background: #fff6e4; }
 
 /* ---------- empty state, import ---------- */
 
-.empty { align-items: center; text-align: center; margin: 2rem auto 0; max-width: 700px; padding: 1.5rem 1.5rem 1rem; }
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 900px; margin: 0 auto; padding: 1.5rem 1.5rem 1rem; gap: 0.7rem; }
+.empty p { margin: 0; }
 .empty h1 { color: var(--title-red); font-size: 1.9rem; }
 .lead { font-size: 1.1rem; color: var(--ink-muted); margin: 0; }
 .dropzone {
@@ -461,9 +462,20 @@ a.item:hover { color: var(--title-red); background: #fff6e4; }
 .mark-2 { border-color: var(--ink); color: #fff; background: var(--red); }
 .collection-missing .item { font-size: 0.85rem; }
 
-/* the start page: one sheet that fits the window, no scrolling */
-.no-data main { padding-top: 1rem; padding-bottom: 1rem; }
-.no-data .empty { margin-top: 0; gap: 0.7rem; }
+/* the start page: what this is, the three steps, screenshots */
+.no-data main { padding-top: 1rem; }
+.steps { list-style: none; margin: 0.4rem 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 1.6rem; }
+.steps li { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; min-width: 0; }
+.steps h2, .previews-title { color: var(--title-red); }
+.step-wide { grid-column: 1 / -1; }
+.step-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
+.previews { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 1.6rem; }
+.previews figure { margin: 0; }
+.previews img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); }
+.previews a:hover img { border-color: var(--red); }
+.previews figcaption { margin-top: 0.4rem; }
+.previews strong { display: block; font-family: var(--block); }
+@media (max-width: 640px) { .steps, .previews { grid-template-columns: 1fr; } }
 
 /* paste dialog: buttons tilt on hover, so let them stick out instead of scrolling the dialog */
 .dialog { overflow: visible; }

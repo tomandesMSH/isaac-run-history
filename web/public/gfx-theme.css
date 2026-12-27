@@ -159,6 +159,7 @@
 /* ---------- empty state ---------- */
 
 .has-gfx .dropzone strong { font-family: var(--block); font-weight: 400; font-size: var(--up); text-transform: none; }
+.has-gfx .previews strong { font-weight: 400; font-size: var(--up); }
 .has-gfx .dropzone { gap: 0.1rem; padding: 0.6rem 1rem; }
 .has-gfx .drop-overlay { font-family: var(--block); font-weight: 400; font-size: calc(var(--up) * 4); text-transform: none; }
 
