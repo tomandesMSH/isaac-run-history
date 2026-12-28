@@ -3,9 +3,11 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseExport, type Run } from "../src/model/schema";
+import flashExport from "./fixtures/flash-runs.json";
+import { challengeName, killerName } from "../src/format";
+import { gameOf, parseExport, type Run } from "../src/model/schema";
 import {
-  bossGroups, curseStats, dealStats, itemGroups, itemPairs, itemSources, pathStats, records, summary, trinketGroups,
+  bossGroups, curseStats, dealStats, itemGroups, itemPairs, itemSources, pathStats, records, runsOf, summary, trinketGroups,
   winRateByCharacter,
 } from "../src/stats/stats";
 
@@ -156,4 +158,54 @@ test("parseExport keeps floor stats and boss frames", () => {
   }));
   assert.equal(p.runs[0].floors[0].stats?.damage, 3.5);
   assert.equal(p.runs[0].floors[0].bosses[0].frame, 900);
+});
+
+// ---- the Flash version ----
+
+const flashText = JSON.stringify(flashExport);
+
+test("an export without game is Repentance, seed and all", () => {
+  const old = run("win");
+  const p = parseExport(JSON.stringify({ format: "isaac-run-history", version: 1, runs: [old] }));
+  assert.equal(p.game, "repentance");
+  assert.equal(gameOf(p.runs[0]), "repentance");
+  assert.equal(p.runs[0].seed, "AAAA AAAA");
+  assert.equal(gameOf(old), "repentance"); // stored in the browser before the field existed
+});
+
+test("a Flash export is recognised and its ids get the Flash version's names", () => {
+  const p = parseExport(flashText);
+  assert.equal(p.game, "flash");
+  assert.equal(p.runs.length, flashExport.runs.length);
+  assert.equal(p.skipped, 0);
+  for (const r of p.runs) {
+    assert.equal(gameOf(r), "flash");
+    assert.equal(r.seed, undefined);
+    for (const i of [...r.items, ...r.trinkets]) assert.ok(i.name, `no name for ${i.id}`);
+    if (r.result.killedBy) assert.ok(killerName(r.result.killedBy));
+    if (r.challenge) assert.ok(!challengeName(r)!.startsWith("Challenge #"));
+  }
+  assert.equal(p.runs.flatMap((r) => r.trinkets).find((t) => t.id === 29)?.name, "Fish Head");
+});
+
+test("statistics of one game leave the other's runs out", () => {
+  const flash = parseExport(flashText).runs;
+  const all = [run("win"), ...flash, run("death")];
+  assert.equal(summary(runsOf(all, "repentance"), true).total, 2);
+  assert.equal(summary(runsOf(all, "flash"), true).total, flash.length);
+});
+
+test("a file with runs of both games keeps each run's own", () => {
+  const flash = parseExport(flashText).runs;
+  const p = parseExport(JSON.stringify({ format: "isaac-run-history", version: 1, runs: [run("win"), ...flash] }));
+  assert.equal(runsOf(p.runs, "repentance").length, 1);
+  assert.equal(runsOf(p.runs, "flash").length, flash.length);
+});
+
+test("deaths to a Flash boss are matched by its id", () => {
+  const r = run("death", {
+    game: "flash", floors: [{ stage: 1, stageType: 0, bosses: [{ bossId: 1 }] }],
+    result: { type: "death", killedBy: { type: 20, boss: true, bossId: 1 } },
+  } as Partial2<Run>);
+  assert.equal(bossGroups([r], false).find((b) => b.bossId === 1)?.killedYou, 1);
 });
