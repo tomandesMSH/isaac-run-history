@@ -62,7 +62,7 @@ def floor_tile(im):
     return tile
 
 
-def icon(im, size=128):
+def icon(im, size=72):
     """The drawing in the middle of a square, in the game's proportions."""
     box = im.getbbox()
     if not box:
