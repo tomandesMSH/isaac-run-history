@@ -1,5 +1,9 @@
 // Types for the mod's export (schema/run-history.schema.json) and parsing of an uploaded file.
 
+import flashNames from "../data/flash.json";
+
+/** Which game a run is from: the original Flash game, or Rebirth and later. */
+export type Game = "flash" | "repentance";
 export type ResultType = "win" | "death" | "quit" | "unknown";
 export type Difficulty = "normal" | "hard" | "greed" | "greedier";
 
@@ -12,6 +16,8 @@ export interface EntityRefInfo {
 
 export interface Killer extends EntityRefInfo {
   boss?: boolean;
+  /** BossType, when the mod knows it (Flash) */
+  bossId?: number;
   flags?: number;
   via?: EntityRefInfo;
 }
@@ -53,11 +59,14 @@ export interface TrinketPickup {
 
 export interface Run {
   id: string;
+  /** Missing in runs from before the Flash version was supported: those are Repentance. */
+  game?: Game;
   startedAt?: string;
   endedAt?: string;
   durationFrames?: number;
-  seed: string;
-  seedNum: number;
+  /** The Flash version has no seeds. */
+  seed?: string;
+  seedNum?: number;
   customSeed?: boolean;
   partial?: boolean;
   character: { id: number; name?: string };
@@ -90,7 +99,13 @@ export interface Lifetime {
   challenges?: number[];
 }
 
+export function gameOf(run: Run): Game {
+  return run.game === "flash" ? "flash" : "repentance";
+}
+
 export interface ParsedExport {
+  /** The game the export is from; with runs from both (a hand-merged file), the one with more runs. */
+  game: Game;
   runs: Run[];
   lifetime?: Lifetime;
   saveSlot?: number;
@@ -130,14 +145,28 @@ function arr<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];
 }
 
-function normalizeRun(raw: unknown, saveSlot?: number): Run | null {
+// The Flash mod exports ids only; its items and trinkets have their own names (and trinkets their own ids).
+const FLASH = flashNames as Record<"items" | "trinkets" | "killers", Record<string, string>>;
+
+function nameFlashRun(run: Run): Run {
+  const k = run.result.killedBy;
+  return {
+    ...run,
+    items: run.items.map((i) => ({ ...i, name: i.name ?? FLASH.items[i.id] })),
+    trinkets: run.trinkets.map((t) => ({ ...t, name: t.name ?? FLASH.trinkets[t.id] })),
+    result: k ? { ...run.result, killedBy: { ...k, name: k.name ?? FLASH.killers[k.type] } } : run.result,
+  };
+}
+
+function normalizeRun(raw: unknown, game: Game, saveSlot?: number): Run | null {
   const r = obj<Record<string, unknown>>(raw);
   if (!r || typeof r.id !== "string" || !obj(r.character)) return null;
   const result = obj<Run["result"]>(r.result);
   if (!result || !result.type) return null; // the run in progress has no result
   const floors = arr<Floor>(r.floors).map((f) => ({ ...f, bosses: arr<Floor["bosses"][number]>(f.bosses), stats: obj<Stats>(f.stats) }));
-  return {
+  const run: Run = {
     ...(r as unknown as Run),
+    game: r.game === "flash" || r.game === "repentance" ? r.game : game,
     challenge: obj<{ id: number }>(r.challenge),
     stats: obj<Run["stats"]>(r.stats),
     result: { ...result, killedBy: obj<Killer>(result.killedBy) },
@@ -147,6 +176,7 @@ function normalizeRun(raw: unknown, saveSlot?: number): Run | null {
     trinkets: arr<TrinketPickup>(r.trinkets),
     saveSlot: (r.saveSlot as number | undefined) ?? saveSlot,
   };
+  return run.game === "flash" ? nameFlashRun(run) : run;
 }
 
 /** Parse the text of a save<N>.dat / `rh export`. Throws an Error with a readable message. */
@@ -155,7 +185,7 @@ export function parseExport(text: string): ParsedExport {
   try {
     data = JSON.parse(text.trim());
   } catch {
-    throw new Error("This isn't JSON. Upload save1.dat (or save2/3) from the game's data\\isaac-run-history folder, or paste the result of `rh export`.");
+    throw new Error("This isn't JSON. Upload save1.dat (or save2/3) from the game's data\\isaac-run-history folder, or flash-runs.json from Documents\\Isaac Run History, or paste the result of `rh export`.");
   }
   const d = obj<Record<string, unknown>>(data);
   if (!d || d.format !== FORMAT) {
@@ -165,14 +195,17 @@ export function parseExport(text: string): ParsedExport {
     throw new Error(`Export version ${String(d.version)} is newer than this page supports (${SUPPORTED_VERSION}). Reload the page to get the latest version.`);
   }
   const saveSlot = typeof d.saveSlot === "number" ? d.saveSlot : undefined;
+  const game: Game = d.game === "flash" ? "flash" : "repentance";
   const runs: Run[] = [];
   let skipped = 0;
   for (const raw of arr<unknown>(d.runs)) {
-    const run = normalizeRun(raw, saveSlot);
+    const run = normalizeRun(raw, game, saveSlot);
     if (run) runs.push(run);
     else skipped++;
   }
+  const flash = runs.filter((r) => r.game === "flash").length;
   return {
+    game: runs.length ? (flash * 2 > runs.length ? "flash" : "repentance") : game,
     runs,
     lifetime: normalizeLifetime(d.lifetime, saveSlot),
     saveSlot,
