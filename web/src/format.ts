@@ -1,7 +1,8 @@
 // Text for runs: characters, results, killers, durations, dates.
 
 import { BOSSES, CHALLENGES, CHARACTERS, VANILLA_MAX_CHARACTER, endingName, floorName, sourcelessDamage } from "./data/game";
-import type { Killer, Run } from "./model/schema";
+import flashNames from "./data/flash.json";
+import { gameOf, type Killer, type Run } from "./model/schema";
 
 export function isGreed(run: Run): boolean {
   return run.difficulty === "greed" || run.difficulty === "greedier";
@@ -20,6 +21,7 @@ export function characterName(run: Run): string {
 
 export function challengeName(run: Run): string | undefined {
   if (!run.challenge) return undefined;
+  if (gameOf(run) === "flash") return (flashNames.challenges as Record<string, string>)[run.challenge.id] ?? `Challenge #${run.challenge.id}`;
   return CHALLENGES[run.challenge.id] ?? `Challenge #${run.challenge.id}`;
 }
 
@@ -31,6 +33,7 @@ export function killerName(k?: Killer): string {
   if (!k) return "Unknown";
   if (k.type === 0) return sourcelessDamage(k.flags);
   if (k.type === 1) return "Yourself";
+  if (k.bossId) return bossName(k.bossId);
   if (k.name) return k.name;
   return `Entity ${k.type}.${k.variant ?? 0}`;
 }

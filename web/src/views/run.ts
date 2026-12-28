@@ -104,7 +104,7 @@ export function renderRun(run: Run | undefined, onDelete: (run: Run) => void): H
     h("dl", { class: "meta-grid" },
       meta("Started", dateTime(run.startedAt)),
       meta("Run time", duration(run.durationFrames)),
-      meta("Seed", h("span", null, h("code", null, run.seed), " ", copyButton(run.seed))),
+      run.seed ? meta("Seed", h("span", null, h("code", null, run.seed), " ", copyButton(run.seed))) : null,
       challenge ? meta("Challenge", challenge) : null,
       run.completions.length ? meta("Completed", run.completions.map(endingName).join(", ")) : null,
       k?.via ? meta("Killing blow", `${k.via.name ?? `entity ${k.via.type}.${k.via.variant ?? 0}`} from ${killerName(k)}`) : null,

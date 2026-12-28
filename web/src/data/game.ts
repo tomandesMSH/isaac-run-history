@@ -45,6 +45,7 @@ export function floorOrder(stage = 0, stageType = 0): number {
 }
 
 export const ENDINGS: Record<string, string> = {
+  MOM: "Mom",
   MOMS_HEART: "Mom's Heart",
   ISAAC: "Isaac",
   SATAN: "Satan",

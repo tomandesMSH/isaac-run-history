@@ -73,7 +73,7 @@ export async function runCard(run: Run): Promise<Blob> {
   y += 40;
   ctx.font = `25px ${text}`;
   ctx.fillStyle = MUTED;
-  ctx.fillText(fit(ctx, [dateTime(run.startedAt), `run time ${duration(run.durationFrames)}`, `seed ${run.seed}`].join("  ·  "), width), left, y);
+  ctx.fillText(fit(ctx, [dateTime(run.startedAt), `run time ${duration(run.durationFrames)}`, ...(run.seed ? [`seed ${run.seed}`] : [])].join("  ·  "), width), left, y);
 
   const s = run.stats;
   if (s) {
@@ -144,7 +144,7 @@ export async function shareRun(run: Run): Promise<string> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `isaac-run-${run.seed.replace(/\s+/g, "")}.png`;
+  a.download = `isaac-run-${(run.seed ?? run.id).replace(/\s+/g, "")}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   return copied ? "Copied and saved" : "Saved";
