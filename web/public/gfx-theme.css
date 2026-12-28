@@ -314,3 +314,31 @@
 .has-gfx .collect-meta, .has-gfx .collect-missing { font-size: var(--tm); line-height: 0.9; }
 .has-gfx .ach-name { font-weight: 400; }
 .has-gfx .ach-how { font-size: var(--tm); line-height: 0.95; }
+
+/* ---------- the Flash version: smooth drawings instead of pixels, its own rooms ---------- */
+
+.has-gfx .game-tab { font-family: var(--pixel); font-size: var(--tm); text-transform: none; padding: 0 0.6rem; line-height: 1.2; }
+.has-gfx .game-option strong { font-family: var(--block); font-weight: 400; font-size: calc(var(--up) * 2); text-transform: none; }
+.has-gfx img.smooth,
+.has-gfx.game-flash .item-icon, .has-gfx.game-flash .boss-portrait img, .has-gfx.game-flash .boss-nameimg,
+.has-gfx.game-flash .room-wall, .has-gfx.game-flash .bg-swatch { image-rendering: auto; }
+.has-gfx.game-flash {
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 40%, rgb(10 3 2 / 0.5) 100%) fixed,
+    var(--floor-img) 0 0 / auto fixed,
+    #2a2220;
+}
+/* the drawings are light on the game's dark intro screen; here they are on paper */
+.has-gfx.game-flash .boss-nameimg { filter: brightness(0.18); }
+.has-gfx.game-flash .item-icon { width: 36px; height: 36px; }
+/* the pictures have no margin of transparent pixels like Rebirth's */
+.has-gfx.game-flash .item-list .item-icon { width: 56px; height: 56px; margin: -8px -4px -8px -6px; }
+.has-gfx.game-flash .door { display: none; }
+@media (min-width: 1100px) {
+  .has-gfx.game-flash .room-wall { border-image: var(--room-img) 132 120 / var(--wall-size) round; }
+}
+
+/* the switch takes room in the top bar: a smaller name keeps the bar on one line */
+.has-gfx .brand { font-size: var(--up); text-shadow: 2px 2px 0 #000; }
+.has-gfx .topbar { gap: 0.6rem; }
+@media (min-width: 761px) and (max-width: 1750px) { .has-gfx #run-count { display: none; } }
