@@ -6,7 +6,8 @@ good, or do you just remember it because those runs were fun?
 Isaac Run History records every run (wins, deaths and restarts), and a web page turns them into
 statistics.
 
-For Repentance+ with [REPENTOGON](https://repentogon.com).
+For Repentance+ with [REPENTOGON](https://repentogon.com), and for the original **Flash** game with
+[FlashTBoI-RunHistory](https://github.com/tomandesMSH/FlashTBoI-RunHistory).
 
 <p>
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3841181539"><img src="docs/badges/steam.png" alt="Download on Steam" height="64"></a>
@@ -32,6 +33,10 @@ in the background is your pick of the game's floors.
 | **Lifetime:** the save's totals and completion marks drawn like the pause menu's | **A run:** result, seed, final stats, floor by floor |
 | ![Bosses with the versus screen portraits](docs/screenshots/web-bosses.jpg) | ![Item collection with quality and win rate](docs/screenshots/web-items.jpg) |
 | **Bosses:** the versus screen's portraits, where and how often you beat them | **Items:** the whole collection, quality, pools, how runs with them went |
+
+**The Flash version** gets its own items, bosses and rooms:
+
+![A Flash run: the Flash version's room and item drawings](docs/screenshots/web-flash.jpg)
 
 **In the game:** your record with the character when a run starts, and `rh diag` in the console.
 
@@ -65,6 +70,10 @@ totals only, no list of runs, so per-run stats still come from the mod.
    or download the zip from [Releases](https://github.com/tomandesMSH/isaac-run-history/releases/latest)
    and unpack it into `...\The Binding of Isaac Rebirth\mods\` (you get `mods\isaac-run-history\`).
 
+For the Flash version, tick Run History in the
+[TBoI Flash Mods installer](https://github.com/tomandesMSH/FlashTBoI-Mods/releases/latest), or see
+[FlashTBoI-RunHistory](https://github.com/tomandesMSH/FlashTBoI-RunHistory).
+
 ## Using it
 
 Open the console and click **Run History -> Last runs / export** in the menu bar, or use the commands:
@@ -85,6 +94,8 @@ The history is saved in `<Isaac folder>\data\isaac-run-history\saveN.dat` (N = s
 That file **is the export**: JSON you can drag onto the web page. Or run `rh export` and paste
 the clipboard.
 
+The Flash version's history is in `Documents\Isaac Run History\flash-runs.json`.
+
 The format is described in [`schema/run-history.schema.json`](schema/run-history.schema.json).
 
 ## The web page
@@ -92,6 +103,12 @@ The format is described in [`schema/run-history.schema.json`](schema/run-history
 Drag `save1.dat` (or a pasted `rh export`) onto the page. Runs are kept in the browser
 (IndexedDB) and merged by run id, so importing the same file again only adds the new runs; files
 from different save slots add up.
+
+**Flash or Rebirth:** the page sees which game an imported or pasted history is from (the export's
+`game` field; without it, it's Repentance) and switches to it: items, trinkets, bosses, names and the
+room are that game's. The switch in the top bar goes between the two. Their runs are never counted
+together. Lifetime, the bestiary, item quality and the alt path are only there for Rebirth, the Flash
+version doesn't have them or doesn't export them.
 
 - **Statistics:** win rate per character, personal records, runs over time, endings, most picked
   items and trinkets, the ones with the best win rate (with a minimum number of runs, so one lucky
@@ -143,6 +160,10 @@ bitmap fonts into TrueType); run it again only to refresh them after a game upda
 pip install pillow fonttools
 python tools/extract_assets.py
 ```
+
+The Flash version's drawings in `web/public/gfx/flash/` were rendered from the Flash game with
+`tools/extract_flash_assets.py` (needs [JPEXS FFDec](https://github.com/jindrapetrik/jpexs-decompiler)
+and the game's SWF from your own copy; see the top of the script).
 
 ### Music
 
