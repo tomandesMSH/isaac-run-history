@@ -1,7 +1,7 @@
 // Runs are kept in IndexedDB (localStorage tops out around 5 MB, a long history can be bigger).
 // Each run is one record keyed by its id, so importing the same file twice just overwrites.
 
-import type { Lifetime, Run } from "../model/schema";
+import type { Game, Lifetime, Run } from "../model/schema";
 
 /** Someone else's export, kept apart from your own runs. */
 export interface Friend {
@@ -15,7 +15,7 @@ const DB_NAME = "isaac-run-history";
 const STORE = "runs";
 const LIFETIME = "lifetime"; // one record per save slot, keyed by slot
 const FRIENDS = "friends"; // someone else's export to compare with, keyed by the name given to it
-const HANDLES = "handles"; // the connected history folder (FileSystemDirectoryHandle), key "history"
+const HANDLES = "handles"; // the connected history folder (FileSystemDirectoryHandle), keys below
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -83,11 +83,12 @@ export async function deleteRun(id: string): Promise<void> {
   await done(tx);
 }
 
-export async function clearRuns(): Promise<void> {
+/** Remove these runs, and with lifetimes also every save slot's lifetime stats. */
+export async function clearRuns(runs: Run[], lifetimes: boolean): Promise<void> {
   const db = await open();
   const tx = db.transaction([STORE, LIFETIME], "readwrite");
-  tx.objectStore(STORE).clear();
-  tx.objectStore(LIFETIME).clear();
+  for (const r of runs) tx.objectStore(STORE).delete(r.id);
+  if (lifetimes) tx.objectStore(LIFETIME).clear();
   await done(tx);
 }
 
@@ -111,22 +112,24 @@ export async function saveLifetime(l: Lifetime): Promise<boolean> {
   return true;
 }
 
-/** The folder handle the user connected, or undefined. */
-export async function loadHandle(): Promise<FileSystemDirectoryHandle | undefined> {
+const HANDLE_KEYS: Record<Game, string> = { repentance: "history", flash: "history-flash" };
+
+/** The folder handle the user connected for this game, or undefined. */
+export async function loadHandle(game: Game): Promise<FileSystemDirectoryHandle | undefined> {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const req = db.transaction(HANDLES, "readonly").objectStore(HANDLES).get("history");
+    const req = db.transaction(HANDLES, "readonly").objectStore(HANDLES).get(HANDLE_KEYS[game]);
     req.onsuccess = () => resolve(req.result as FileSystemDirectoryHandle | undefined);
     req.onerror = () => reject(req.error);
   });
 }
 
 /** Remember (or with undefined, forget) the connected history folder. */
-export async function saveHandle(handle: FileSystemDirectoryHandle | undefined): Promise<void> {
+export async function saveHandle(game: Game, handle: FileSystemDirectoryHandle | undefined): Promise<void> {
   const db = await open();
   const tx = db.transaction(HANDLES, "readwrite");
-  if (handle) tx.objectStore(HANDLES).put(handle, "history");
-  else tx.objectStore(HANDLES).delete("history");
+  if (handle) tx.objectStore(HANDLES).put(handle, HANDLE_KEYS[game]);
+  else tx.objectStore(HANDLES).delete(HANDLE_KEYS[game]);
   await done(tx);
 }
 
