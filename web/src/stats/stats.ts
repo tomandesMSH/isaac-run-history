@@ -9,7 +9,7 @@ import { BOSSES, ROOM_TYPES, curseNames, endingName, floorName, floorOrder } fro
 const BOSS_IDS = Object.keys(BOSSES).map(Number);
 import { itemInfo, trinketInfo, type ItemInfo } from "../data/items";
 import { bossName, characterKey, characterName, isGreed, killerName } from "../format";
-import type { Difficulty, Run } from "../model/schema";
+import { gameOf, type Difficulty, type Game, type Run } from "../model/schema";
 
 export interface StatsOptions {
   difficulty: "all" | Difficulty;
@@ -41,6 +41,11 @@ export interface CountGroup {
   label: string;
   count: number;
   order?: number;
+}
+
+/** The runs of one game. Statistics never mix the two: every page gets its runs through this. */
+export function runsOf(runs: Run[], game: Game): Run[] {
+  return runs.filter((r) => gameOf(r) === game);
 }
 
 export function applyFilters(runs: Run[], opts: StatsOptions): Run[] {
@@ -205,10 +210,10 @@ export function bossGroups(runs: Run[], countQuits: boolean): BossGroup[] {
         seen.add(b.bossId);
       }
     }
-    // the killer is an entity, not a BossType: match it by name
+    // the killer is an entity, not a BossType: match it by name (the Flash mod exports the id too)
     const k = r.result.type === "death" ? r.result.killedBy : undefined;
-    if (k?.boss && k.name) {
-      const id = [...groups.keys(), ...BOSS_IDS].find((i) => bossName(i).toLowerCase() === k.name!.toLowerCase());
+    if (k?.boss && (k.bossId || k.name)) {
+      const id = k.bossId ?? [...groups.keys(), ...BOSS_IDS].find((i) => bossName(i).toLowerCase() === k.name!.toLowerCase());
       if (id !== undefined) get(id).killedYou++;
     }
   }
