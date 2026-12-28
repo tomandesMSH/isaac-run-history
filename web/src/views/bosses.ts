@@ -5,7 +5,7 @@
 import bossData from "../data/bosses.json";
 import { emptyNote, h, wikiLink } from "../dom";
 import { duration, percent } from "../format";
-import type { Run } from "../model/schema";
+import type { Game, Run } from "../model/schema";
 import { runsLink } from "../router";
 import { bossGroups, type BossGroup } from "../stats/stats";
 
@@ -38,7 +38,8 @@ function sorted(list: Entry[]): Entry[] {
     .sort(by[view.sort]);
 }
 
-function tile(e: Entry, gfx: boolean): HTMLElement {
+/** gfx: the folder of the boss pictures, undefined without graphics */
+function tile(e: Entry, gfx: string | undefined): HTMLElement {
   const g = e.group;
   const lines = g ? [
     `beaten in ${g.runs} run${g.runs === 1 ? "" : "s"}${g.decided ? ` · ${percent(g.winRate)} won` : ""}`,
@@ -52,25 +53,31 @@ function tile(e: Entry, gfx: boolean): HTMLElement {
       title: g ? `${e.name}: show the runs` : e.name,
     },
     h("div", { class: "boss-portrait" },
-      gfx && e.portrait ? h("img", { src: `gfx/bosses/${e.id}.png`, alt: "", loading: "lazy", width: e.portrait[0], height: e.portrait[1] }) : null),
+      gfx && e.portrait ? h("img", { src: `${gfx}/bosses/${e.id}.png`, alt: "", loading: "lazy", width: e.portrait[0], height: e.portrait[1] }) : null),
     gfx && e.nameImg
-      ? h("img", { class: "boss-nameimg", src: `gfx/bosses/${e.id}-name.png`, alt: e.name, loading: "lazy", width: e.nameImg[0], height: e.nameImg[1] })
+      ? h("img", { class: "boss-nameimg", src: `${gfx}/bosses/${e.id}-name.png`, alt: e.name, loading: "lazy", width: e.nameImg[0], height: e.nameImg[1] })
       : h("div", { class: "collect-name" }, e.name),
     lines.map((l) => (l ? h("div", { class: "collect-meta" }, l) : null)),
     g?.killedYou ? h("div", { class: "boss-killed" }, `killed you ${g.killedYou}×`) : null),
     wikiLink(e.name));
 }
 
-export function renderBosses(runs: Run[], countQuits: boolean): HTMLElement {
+type FlashPictures = Record<string, Pick<Known, "portrait" | "nameImg">>;
+
+/** flashPictures: sizes of the Flash version's portraits (gfx/flash/manifest.json); it only has the first 42 bosses. */
+export function renderBosses(runs: Run[], countQuits: boolean, game: Game, flashPictures: FlashPictures = {}): HTMLElement {
   const groups = new Map(bossGroups(runs, countQuits).map((g) => [g.bossId, g]));
-  const known = bossData as Known[];
+  const flash = game === "flash";
+  const known = flash
+    ? (bossData as Known[]).filter((k) => k.id <= 42).map((k) => ({ id: k.id, name: k.name, ...flashPictures[k.id] }))
+    : (bossData as Known[]);
   // bosses the page doesn't know (mods) still show up with their name from the export
   const all: Entry[] = [
     ...known.map((k) => ({ ...k, group: groups.get(k.id) })),
     ...[...groups.values()].filter((g) => !known.some((k) => k.id === g.bossId)).map((g) => ({ id: g.bossId, name: g.label, group: g })),
   ];
   const beaten = all.filter((e) => e.group).length;
-  const gfx = document.body.classList.contains("has-gfx");
+  const gfx = document.body.classList.contains("has-gfx") ? (flash ? "gfx/flash" : "gfx") : undefined;
   const grid = h("div", { class: "boss-grid" });
   const count = h("span", { class: "muted" });
 

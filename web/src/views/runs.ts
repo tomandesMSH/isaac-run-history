@@ -5,8 +5,9 @@ import { clear, emptyNote, h, resultBadge } from "../dom";
 import {
   bossName, byNewest, challengeName, characterKey, characterName, dateTime, difficultyName, duration, endFloorName, resultText,
 } from "../format";
-import type { Run } from "../model/schema";
+import type { Game, Run } from "../model/schema";
 import { runLink, runsLink, type RunFilters } from "../router";
+import { difficulties } from "./stats";
 
 function matches(run: Run, f: RunFilters): boolean {
   if (f.char && characterKey(run) !== f.char) return false;
@@ -39,7 +40,7 @@ function row(run: Run): HTMLElement {
     h("td", { class: "num" }, picked));
 }
 
-export function renderRuns(allRuns: Run[], initial: RunFilters): HTMLElement {
+export function renderRuns(allRuns: Run[], initial: RunFilters, game: Game): HTMLElement {
   const filters: RunFilters = { ...initial };
   const runs = [...allRuns].sort(byNewest);
 
@@ -81,7 +82,7 @@ export function renderRuns(allRuns: Run[], initial: RunFilters): HTMLElement {
   const toolbar = h("div", { class: "toolbar" },
     select("char", "Character", [...chars].sort((a, b) => b[1].n - a[1].n).map(([k, c]) => [k, `${c.label} (${c.n})`])),
     select("result", "Result", [["win", "Win"], ["death", "Death"], ["quit", "Quit"], ["unknown", "Unknown"]]),
-    select("difficulty", "Difficulty", [["normal", "Normal"], ["hard", "Hard"], ["greed", "Greed"], ["greedier", "Greedier"]]),
+    select("difficulty", "Difficulty", difficulties(game).map((d): [string, string] => [d, difficultyName(d)])),
     select("boss", "Boss", [...bosses].sort((a, b) => a[1].localeCompare(b[1]))),
     h("label", null, "Item or trinket ", itemInput),
     h("datalist", { id: "item-names" }, [...itemNames].sort().map((n) => h("option", { value: n }))));

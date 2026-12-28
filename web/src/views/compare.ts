@@ -3,9 +3,9 @@
 
 import { emptyNote, h } from "../dom";
 import { duration, percent } from "../format";
-import { parseExport, type Lifetime, type Run } from "../model/schema";
+import { parseExport, type Game, type Lifetime, type Run } from "../model/schema";
 import { deleteFriend, loadFriends, saveFriend, type Friend } from "../storage/db";
-import { applyFilters, records, summary, winRateByCharacter, type RunRecord, type StatsOptions } from "../stats/stats";
+import { applyFilters, records, runsOf, summary, winRateByCharacter, type RunRecord, type StatsOptions } from "../stats/stats";
 import { achievementCount, challengeCount } from "../data/counts";
 
 let selected: string | undefined;
@@ -126,16 +126,21 @@ function addForm(onAdded: (name: string) => void): HTMLElement {
     status);
 }
 
-export function renderCompare(runs: Run[], lifetimes: Lifetime[], slot: string | undefined, countQuits: boolean, rerender: () => void): HTMLElement {
+export function renderCompare(runs: Run[], lifetimes: Lifetime[], slot: string | undefined, countQuits: boolean, rerender: () => void, game: Game): HTMLElement {
   const body = h("div", null, emptyNote("Loading…"));
   const you = [...lifetimes].sort((a, b) => a.slot.localeCompare(b.slot)).find((x) => x.slot === slot) ?? lifetimes[0];
   const opts: StatsOptions = { difficulty: "all", countQuits, minRuns: 1 };
   const added = (name: string) => { selected = name; rerender(); };
 
-  void loadFriends().then((friends: Friend[]) => {
+  void loadFriends().then((all: Friend[]) => {
+    // only this game's runs: a friend whose export is from the other game isn't listed
+    const friends = all.map((f) => ({ ...f, runs: runsOf(f.runs, game), other: f.runs.length > 0 }))
+      .filter((f) => f.runs.length || !f.other && game === "repentance");
     if (!friends.length) {
       body.replaceChildren(
-        h("p", null, "Ask a friend with the mod for their ", h("code", null, "save1.dat"),
+        game === "flash"
+          ? h("p", null, "Ask a friend with the mod for their ", h("code", null, "flash-runs.json"), " (in Documents\\Isaac Run History), and add it here.")
+          : h("p", null, "Ask a friend with the mod for their ", h("code", null, "save1.dat"),
           " (in the game's data\\isaac-run-history folder) or the text from ", h("code", null, "rh export"), " saved as a file, and add it here."),
         addForm(added));
       return;
@@ -161,7 +166,7 @@ export function renderCompare(runs: Run[], lifetimes: Lifetime[], slot: string |
         }, "Remove")),
       h("div", { class: "grid" },
         h("section", { class: "card" }, h("header", { class: "card-head" }, h("h2", null, "Recorded runs")), table(runRows(mine, them, countQuits), friend.name)),
-        h("section", { class: "card" }, h("header", { class: "card-head" }, h("h2", null, "Whole save")),
+        game === "flash" ? null : h("section", { class: "card" }, h("header", { class: "card-head" }, h("h2", null, "Whole save")),
           you || friend.lifetime ? table(lifetimeRows(you, friend.lifetime), friend.name) : emptyNote("Neither export has lifetime stats.")),
         h("section", { class: "card" }, h("header", { class: "card-head" }, h("h2", null, "Records")), table(recordRows(mine, them, countQuits), friend.name)),
         h("section", { class: "card" }, h("header", { class: "card-head" }, h("h2", null, "Win rate by character")), table(charRows(mine, them, countQuits), friend.name))),

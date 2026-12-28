@@ -3,7 +3,7 @@
 import { bar, card, countUp, emptyNote, h, itemChip } from "../dom";
 import { overTime } from "./charts";
 import { characterName, dateTime, duration, percent } from "../format";
-import type { Run } from "../model/schema";
+import type { Game, Run } from "../model/schema";
 import { runsLink } from "../router";
 import {
   applyFilters, bestItems, bossGroups, curseStats, dealStats, itemPairs, itemSources, pathStats, qualityByFloor, deathCauses, deathFloors, endings, itemGroups, mostPickedItems, records, summary, trinketGroups,
@@ -141,7 +141,13 @@ function bossList(groups: ReturnType<typeof bossGroups>): HTMLElement {
     groups.length ? h("p", null, h("a", { href: "#/bosses" }, `All ${groups.length} bosses →`)) : null);
 }
 
-export function renderStats(allRuns: Run[], opts: StatsOptions, onChange: (o: StatsOptions) => void): HTMLElement {
+/** Difficulties the game has. */
+export function difficulties(game: Game): string[] {
+  return game === "flash" ? ["normal", "hard"] : ["normal", "hard", "greed", "greedier"];
+}
+
+export function renderStats(allRuns: Run[], opts: StatsOptions, onChange: (o: StatsOptions) => void, game: Game): HTMLElement {
+  const flash = game === "flash"; // no Lifetime page, item quality or alt path
   const runs = applyFilters(allRuns, opts);
   const s = summary(runs, opts.countQuits);
   const items = itemGroups(runs, opts.countQuits);
@@ -149,7 +155,7 @@ export function renderStats(allRuns: Run[], opts: StatsOptions, onChange: (o: St
   const controls = h("div", { class: "toolbar" },
     h("label", null, "Difficulty ",
       h("select", { onChange: (e: Event) => onChange({ ...opts, difficulty: (e.target as HTMLSelectElement).value as StatsOptions["difficulty"] }) },
-        ["all", "normal", "hard", "greed", "greedier"].map((d) =>
+        ["all", ...difficulties(game)].map((d) =>
           h("option", { value: d, selected: d === opts.difficulty }, d === "all" ? "All" : d[0].toUpperCase() + d.slice(1))))),
     h("label", { class: "check" },
       h("input", { type: "checkbox", checked: opts.countQuits, onChange: (e: Event) => onChange({ ...opts, countQuits: (e.target as HTMLInputElement).checked }) }),
@@ -190,8 +196,8 @@ export function renderStats(allRuns: Run[], opts: StatsOptions, onChange: (o: St
 
   return h("div", { class: "page" },
     h("div", { class: "page-head" }, h("h1", null, "Statistics"), controls),
-    h("p", { class: "page-note" }, "Only runs recorded since you installed the mod show here. For your whole save's totals, see ",
-      h("a", { href: "#/lifetime" }, "Lifetime"), "."),
+    h("p", { class: "page-note" }, "Only runs recorded since you installed the mod show here.",
+      flash ? null : [" For your whole save's totals, see ", h("a", { href: "#/lifetime" }, "Lifetime"), "."]),
     kpis,
     card("Personal records", recordTiles(records(runs, opts.countQuits)), { wide: true }),
     card("Over time", overTime(runs, opts.countQuits), { wide: true, note: "Hover a bar, point or day for the numbers." }),
@@ -210,11 +216,11 @@ export function renderStats(allRuns: Run[], opts: StatsOptions, onChange: (o: St
         { note: `Trinkets held in at least ${opts.minRuns} decided runs (the same minimum as items).` }),
       card("Where items come from", countList(itemSources(runs), "neutral", "No items picked up yet."),
         { note: "Items picked up, by the room they were taken in. Starting items aren't counted." }),
-      card("Devil or angel", winTable(dealStats(runs, opts.countQuits), "Deals taken", "No runs off Greed mode yet."),
+      card("Devil or angel", winTable(dealStats(runs, opts.countQuits), "Deals taken", flash ? "No runs yet." : "No runs off Greed mode yet."),
         { note: "Runs by the deals taken: items from a devil room or black market, from an angel room, both or neither." }),
-      card("Item quality by floor", qualityTable(qualityByFloor(runs)),
+      flash ? null : card("Item quality by floor", qualityTable(qualityByFloor(runs)),
         { note: "Items picked up on each floor and their average quality (Q0–Q4, from the game files)." }),
-      card("Paths", winTable(pathStats(runs, opts.countQuits), "Route", "No runs off Greed mode yet."),
+      flash ? null : card("Paths", winTable(pathStats(runs, opts.countQuits), "Route", "No runs off Greed mode yet."),
         { note: "Alt path: runs that went to Downpour, Mines, Mausoleum or Corpse at least once. Greed runs left out." }),
       card("Curses", curseTable(curseStats(runs, opts.countQuits)),
         { note: "Floors with the curse, deaths on such a floor, and the win rate of the runs that had it." }),
