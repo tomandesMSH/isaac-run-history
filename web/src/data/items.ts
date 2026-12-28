@@ -10,10 +10,12 @@ export const ITEM_ICONS: Record<number, string> = {};
 export const TRINKET_ICONS: Record<number, string> = {};
 const UI_ICONS = new Set<string>();
 
-/** Icons extracted from the game by tools/extract_assets.py (gfx/manifest.json lists them). */
-export function useExtractedIcons(manifest: { items?: number[]; trinkets?: number[]; icons?: string[] }): void {
-  for (const id of manifest.items ?? []) ITEM_ICONS[id] = `gfx/items/${id}.png`;
-  for (const id of manifest.trinkets ?? []) TRINKET_ICONS[id] = `gfx/trinkets/${id}.png`;
+/** Icons extracted from the game the page shows, by tools/extract_assets.py (gfx/) or
+ *  extract_flash_assets.py (gfx/flash/). They replace the other game's. */
+export function useExtractedIcons(manifest: { items?: number[]; trinkets?: number[]; icons?: string[] }, base = "gfx"): void {
+  for (const icons of [ITEM_ICONS, TRINKET_ICONS]) for (const id of Object.keys(icons)) delete icons[Number(id)];
+  for (const id of manifest.items ?? []) ITEM_ICONS[id] = `${base}/items/${id}.png`;
+  for (const id of manifest.trinkets ?? []) TRINKET_ICONS[id] = `${base}/trinkets/${id}.png`;
   for (const name of manifest.icons ?? []) UI_ICONS.add(name);
 }
 

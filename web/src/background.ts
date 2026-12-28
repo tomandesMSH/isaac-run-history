@@ -1,5 +1,5 @@
 // The floor the page is set in (room walls, floor, doors), chosen in the top bar and remembered
-// in this browser. The images come from gfx/ (tools/extract_assets.py).
+// in this browser, for each game. The images come from gfx/ (tools/extract_assets.py) or gfx/flash/.
 
 import { h } from "./dom";
 import { setMusicFloor } from "./music";
@@ -41,23 +41,30 @@ export interface SpriteInfo {
 const SCALE = 3; // props are drawn at 3x (whole multiples keep the pixels sharp)
 const WALL_SCALE = 2; // walls (and what's on them) are drawn at 2x
 
-const STORAGE_KEY = "isaac-run-history.background";
+/** Where a game's room pictures are, and where its choice is remembered. */
+export interface BackgroundSource {
+  base: string;
+  ext: string;
+  storageKey: string;
+}
+
+const REBIRTH: BackgroundSource = { base: "gfx", ext: "png", storageKey: "isaac-run-history.background" };
 
 function cssUrl(path: string): string {
   return `url("${new URL(path, document.baseURI).href}")`;
 }
 
-function remembered(): string | null {
+function remembered(storageKey: string): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(storageKey);
   } catch {
     return null;
   }
 }
 
-function remember(key: string): void {
+function remember(storageKey: string, key: string): void {
   try {
-    localStorage.setItem(STORAGE_KEY, key);
+    localStorage.setItem(storageKey, key);
   } catch {
     // private mode etc.: the choice just isn't kept
   }
@@ -125,7 +132,12 @@ function detailElement(d: WallDetail, sprite: SpriteInfo): HTMLElement {
   return el;
 }
 
-export function setupBackgrounds(list: BackgroundInfo[], defaultKey: string, sprites: Record<string, SpriteInfo> = {}): void {
+let barObserver: ResizeObserver | undefined;
+
+/** Fill the Floor menu and set the room. Called again when the page switches to the other game. */
+export function setupBackgrounds(
+  list: BackgroundInfo[], defaultKey: string, sprites: Record<string, SpriteInfo> = {}, source: BackgroundSource = REBIRTH,
+): void {
   if (list.length === 0) return;
   const menu = document.getElementById("bg-menu") as HTMLDetailsElement;
   const box = document.getElementById("bg-list")!;
@@ -136,18 +148,19 @@ export function setupBackgrounds(list: BackgroundInfo[], defaultKey: string, spr
 
   // the room starts below the top bar, so the bar doesn't cover the top wall
   const topbar = document.querySelector<HTMLElement>(".topbar");
-  if (topbar) {
+  if (topbar && !barObserver) {
     const update = () => document.body.style.setProperty("--room-top", `${topbar.offsetHeight}px`);
-    new ResizeObserver(update).observe(topbar);
+    barObserver = new ResizeObserver(update);
+    barObserver.observe(topbar);
     update();
   }
 
   const apply = (key: string) => {
     const s = document.body.style;
-    s.setProperty("--room-img", cssUrl(`gfx/rooms/${key}.png`));
-    s.setProperty("--floor-img", cssUrl(`gfx/floors/${key}.png`));
-    s.setProperty("--door-left", cssUrl(`gfx/doors/${key}-left.png`));
-    s.setProperty("--door-right", cssUrl(`gfx/doors/${key}-right.png`));
+    s.setProperty("--room-img", cssUrl(`${source.base}/rooms/${key}.${source.ext}`));
+    s.setProperty("--floor-img", cssUrl(`${source.base}/floors/${key}.${source.ext}`));
+    s.setProperty("--door-left", cssUrl(`${source.base}/doors/${key}-left.${source.ext}`));
+    s.setProperty("--door-right", cssUrl(`${source.base}/doors/${key}-right.${source.ext}`));
     document.body.classList.toggle("wet-floor", !!byKey.get(key)?.wet);
     setMusicFloor(key);
     const deco = byKey.get(key)?.deco ?? [];
@@ -158,17 +171,18 @@ export function setupBackgrounds(list: BackgroundInfo[], defaultKey: string, spr
     for (const [k, b] of buttons) b.setAttribute("aria-pressed", String(k === key));
   };
 
+  box.replaceChildren();
   for (const bg of list) {
     const btn = h("button", {
       class: "menu-item bg-option", type: "button", "aria-pressed": "false",
-      onClick: () => { apply(bg.key); remember(bg.key); menu.open = false; },
+      onClick: () => { apply(bg.key); remember(source.storageKey, bg.key); menu.open = false; },
     },
-      h("span", { class: "bg-swatch", style: { backgroundImage: cssUrl(`gfx/floors/${bg.key}.png`) } }),
+      h("span", { class: "bg-swatch", style: { backgroundImage: cssUrl(`${source.base}/floors/${bg.key}.${source.ext}`) } }),
       bg.name);
     buttons.set(bg.key, btn);
     box.appendChild(btn);
   }
 
-  const saved = remembered();
+  const saved = remembered(source.storageKey);
   apply(saved && buttons.has(saved) ? saved : buttons.has(defaultKey) ? defaultKey : list[0].key);
 }
